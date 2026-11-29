@@ -1,3 +1,7 @@
+import sys
+from pathlib import Path
+sys.path.insert(0, str(Path(__file__).parent))
+
 import requests
 import pytest
 from config import PROJECT_ID, API_KEY
@@ -8,7 +12,6 @@ SETTINGS_URL = f"{BASE_DOCUMENTS_URL}/ChurchSettings/info"
 
 
 def get_latest_bulletin():
-    """최신 주보 1건 조회 헬퍼 함수"""
     url = f"{BULLETINS_URL}?pageSize=1&orderBy=date%20desc&key={API_KEY}"
     res = requests.get(url, timeout=10)
     assert res.status_code == 200, f"Firestore 조회 실패: {res.status_code}, {res.text}"
@@ -17,8 +20,8 @@ def get_latest_bulletin():
     return docs[0]
 
 
-def test_public_read_access():
-    """[TC-API-02] 비로그인 성도 권한으로 주보 목록 및 교회 안내(ChurchSettings/info) 조회 (200 OK 기대)"""
+def test_sec_01_public_read_access():
+    """[TC-SEC-01 / TC-VIEW-01] 비로그인 성도 권한으로 주보 목록 및 ChurchSettings/info 조회 (200 OK)"""
     doc = get_latest_bulletin()
     assert "fields" in doc, "주보 문서에 fields 데이터가 존재하지 않습니다."
 
@@ -26,10 +29,9 @@ def test_public_read_access():
     assert settings_res.status_code == 200, f"ChurchSettings/info 조회 실패: {settings_res.status_code}"
 
 
-def test_unauthorized_write_blocked():
-    """[TC-API-01] 비로그인 상태 주보 및 교회 안내 변조/삭제 차단 검증 (403 PERMISSION_DENIED 기대)"""
+def test_sec_02_unauthorized_bulletin_patch_blocked():
+    """[TC-SEC-02] 비로그인 상태 주보 문서 변조(PATCH) 차단 검증 (403 PERMISSION_DENIED)"""
     target_bulletin = f"{BULLETINS_URL}/9999-12-31?key={API_KEY}"
-
     patch_res = requests.patch(
         target_bulletin,
         json={"fields": {"sermonTitle": {"stringValue": "보안 침투 테스트"}}},
@@ -37,19 +39,50 @@ def test_unauthorized_write_blocked():
     )
     assert patch_res.status_code == 403, f"보안 취약점! 비로그인 주보 PATCH 허용됨: {patch_res.status_code}"
 
+
+def test_sec_03_unauthorized_bulletin_delete_blocked():
+    """[TC-SEC-03] 비로그인 상태 주보 문서 삭제(DELETE) 차단 검증 (403 PERMISSION_DENIED)"""
+    target_bulletin = f"{BULLETINS_URL}/9999-12-31?key={API_KEY}"
     delete_res = requests.delete(target_bulletin, timeout=10)
     assert delete_res.status_code == 403, f"보안 취약점! 비로그인 주보 DELETE 허용됨: {delete_res.status_code}"
 
+
+def test_sec_04_unauthorized_settings_write_blocked():
+    """[TC-SEC-04] 비로그인 상태 ChurchSettings/info 변조 차단 검증 (403 PERMISSION_DENIED)"""
     settings_patch_res = requests.patch(
         f"{SETTINGS_URL}?key={API_KEY}",
         json={"fields": {"test": {"stringValue": "hack"}}},
         timeout=10
     )
-    assert settings_patch_res.status_code == 403, f"보안 취약점! 비로그인 ChurchSettings 변조 허용됨: {settings_patch_res.status_code}"
+    assert settings_patch_res.status_code == 403, f"보안 취약점! ChurchSettings 변조 허용됨: {settings_patch_res.status_code}"
 
 
-def test_latest_bulletin_schema_v1_2():
-    """[TC-DATA-01 / TC-UI-03~04] 최신 주보 필수 필드 및 presider/preacher 스키마 정합성 검증"""
+def test_sec_05_invalid_api_key_rejected():
+    """[TC-SEC-05] 위조된 API Key로 Firebase Auth 인증 시도 시 400 차단 및 쓰기 방어 검증"""
+    auth_url = "https://identitytoolkit.googleapis.com/v1/accounts:signInWithPassword?key=INVALID_KEY_12345"
+    auth_res = requests.post(
+        auth_url,
+        json={"email": "test@example.com", "password": "wrongpassword", "returnSecureToken": True},
+        timeout=10
+    )
+    assert auth_res.status_code == 400, f"위조 API Key 인증 요청이 차단되지 않음: {auth_res.status_code}"
+
+    write_res = requests.patch(
+        f"{BULLETINS_URL}/9999-12-31?key=INVALID_KEY_12345",
+        json={"fields": {"sermonTitle": {"stringValue": "위조 키 변조 테스트"}}},
+        timeout=10
+    )
+    assert write_res.status_code == 403, f"위조 API Key 쓰기 요청이 차단되지 않음: {write_res.status_code}"
+
+
+def test_sec_06_unauthorized_collection_blocked():
+    """[TC-SEC-06] 미등록 임의 Collection 경로 접근 차단 검증 (403 PERMISSION_DENIED)"""
+    res = requests.get(f"{BASE_DOCUMENTS_URL}/UnauthorizedCollection?key={API_KEY}", timeout=10)
+    assert res.status_code == 403, f"미등록 컬렉션 접근이 차단되지 않음: {res.status_code}"
+
+
+def test_view_03_04_07_latest_bulletin_schema_and_presider_fallback():
+    """[TC-VIEW-03~04 / TC-VIEW-07] 최신 주보 9종 필수 필드 및 presider/preacher 폴백 검증"""
     doc = get_latest_bulletin()
     fields = doc.get("fields", {})
 
@@ -57,36 +90,29 @@ def test_latest_bulletin_schema_v1_2():
         "date", "volume", "sundayPrayer", "nextWeekPrayer",
         "sundayHymn1", "sundayScripture", "sermonTitle", "preacher", "offeringHymn"
     ]
+    missing_or_empty = [
+        f for f in required_fields
+        if not fields.get(f, {}).get("stringValue", "").strip()
+    ]
+    assert not missing_or_empty, f"최신 주보 필수 항목 누락/공백: {missing_or_empty}"
 
-    missing_or_empty = []
-    for field in required_fields:
-        val = fields.get(field, {}).get("stringValue", "").strip()
-        if not val:
-            missing_or_empty.append(field)
-
-    assert not missing_or_empty, f"최신 주보에 필수 항목 누락/공백 발생: {missing_or_empty}"
-
-    # v1.2.0 예배 인도자(presider) 존재 여부 또는 preacher 폴백 가능 여부 확인
     presider = fields.get("presider", {}).get("stringValue", "").strip()
     preacher = fields.get("preacher", {}).get("stringValue", "").strip()
-    effective_presider = presider if presider else preacher
-    assert effective_presider, "예배 인도자(presider)와 설교자(preacher)가 모두 비어 있습니다."
+    assert (presider or preacher), "예배 인도자(presider)와 설교자(preacher)가 모두 비어 있습니다."
 
 
-def test_attached_images_and_youtube_validity():
-    """[TC-API-03] 첨부된 Firebase Storage 이미지 URL(200 OK) 및 유튜브 링크 유효성 검사"""
+def test_md_03_04_06_attached_images_and_youtube_validity():
+    """[TC-MD-03~04 / TC-MD-06] 첨부 Storage 이미지 HTTP 200 및 유튜브 URL 형식 검증"""
     doc = get_latest_bulletin()
     fields = doc.get("fields", {})
 
-    # 1. Storage 이미지 URL 상태 코드 및 CORS 정상 로드 검증
     image_values = fields.get("imageUrls", {}).get("arrayValue", {}).get("values", [])
     for img in image_values:
         img_url = img.get("stringValue", "")
         if img_url:
             res = requests.get(img_url, timeout=10)
-            assert res.status_code == 200, f"이미지 로드 실패 (CORS 또는 파일 유실): {img_url} -> {res.status_code}"
+            assert res.status_code == 200, f"이미지 로드 실패: {img_url} -> {res.status_code}"
 
-    # 2. 유튜브 링크 유효성 검증 (입력된 경우에만)
     youtube_url = fields.get("youtubeUrl", {}).get("stringValue", "").strip()
     if youtube_url:
         assert youtube_url.startswith(("https://youtu.be/", "https://www.youtube.com/")), \
