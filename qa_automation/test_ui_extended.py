@@ -16,7 +16,9 @@ def setup_artifacts_dir():
 
 
 def open_page_with_monitor(playwright, width: int, height: int):
-    browser = playwright.chromium.launch(headless=True)
+    # browser = playwright.chromium.launch(headless=True)
+    is_ci = os.getenv("CI") == "true"
+    browser = playwright.chromium.launch(headless=is_ci, slow_mo=0 if is_ci else 300)
     context = browser.new_context(viewport={"width": width, "height": height})
     page = context.new_page()
 
