@@ -1,23 +1,22 @@
-# ⛪ 대방교회 온라인 주간 주보 시스템 (Church Digital Bulletin)
+# ⛪ 대방중앙교회 온라인 주간 주보 시스템 (Church Digital Bulletin)
 
-> **실사용자 150~200명 규모의 주간 주보 서비스를 위한 Flutter 반응형 웹/앱 및 Firebase 서버리스(Serverless) 프로덕션 시스템 (`v1.2.0`)**
+> **실사용자 150~200명 규모의 주간 주보 서비스를 위한 Flutter 반응형 웹/앱 및 Firebase 서버리스(Serverless) 프로덕션 시스템 (`v1.3.0`)**
 
 [![Live Demo](https://img.shields.io/badge/Live_Demo-Firebase_Hosting-FFCA28?style=for-the-badge&logo=firebase&logoColor=black)](https://church-bulletin-service.web.app)
 [![Flutter](https://img.shields.io/badge/Flutter-Web_%26_Mobile-02569B?style=for-the-badge&logo=flutter&logoColor=white)](https://flutter.dev)
 [![Firebase](https://img.shields.io/badge/Backend-Firebase_BaaS-orange?style=for-the-badge&logo=firebase&logoColor=white)](https://firebase.google.com)
-[![Release](https://img.shields.io/badge/Release-v1.2.0-2E7D32?style=for-the-badge)](docs/대방교회_온라인_주보_릴리즈_및_수정이력_대장.xlsx)
 
 ---
 
 ## 1. 프로젝트 배경 및 목표 (Problem & Goal)
 
 기존 양면 3단 접이식 종이 주보(PDF)는 스마트폰 화면에서 글씨가 작아 가독성이 떨어지고, 매주 인쇄 및 배포에 반복적인 리소스가 소요되었습니다.  
-별도의 앱 설치나 회원가입 없이 **카카오톡 링크 클릭만으로 PC와 모바일 모두에서 즉시 열람 가능한 디지털 주보 플랫폼**과, 비개발자 관리자도 매주 5분 내에 주보·예배 영상·활동 사진을 등록할 수 있는 **관리자(Admin) CMS**를 구축했습니다.
+별도의 앱 설치나 회원가입 없이 **카카오톡 링크 클릭만으로 PC와 모바일 모두에서 즉시 열람 가능한 디지털 주보 플랫폼**과, 비개발자 관리자도 매주 5분 내에 주보·예배 영상·교회 기본 안내·활동 사진을 등록할 수 있는 **관리자(Admin) CMS**를 구축했습니다.
 
 ### 핵심 설계 목표
 * **비용 효율적 서버리스 아키텍처:** 주일 오전에 읽기(Read) 트래픽이 집중되는 스파이크성 워크로드에 맞춰 상시 서버 비용 없이 무료 할당량 내에서 자동 확장되는 Firebase BaaS 채택
-* **크로스 디바이스 반응형 UI:** PC 웹에서는 3열 정렬 테이블을 유지하고, 모바일에서는 가독성을 높인 2단 카드형 레이아웃으로 자동 전환
-* **QA 협업을 고려한 설계 (Design for Testability):** QA 조직의 API 및 E2E 검증을 위한 REST API 명세서, DB 스키마, RBAC 보안 권한 매트릭스 및 버전별 릴리즈 대장 문서화
+* **종이 주보 4면 완벽 이식 & 크로스 디바이스 반응형 UI (`v1.3.0`):** 전통 종이 주보의 4면 구성(1면 주일예배 / 2면 예배·봉사 / 3면 소식·선교 / 4면 교회안내)과 고유 컬러 시스템을 4탭 구조로 이식하고, PC 웹(3단 점선 양식)과 모바일(2단 카드형)을 자동 분기
+* **QA 협업을 고려한 설계 (Design for Testability):** QA 조직의 API 및 E2E 회귀 검증을 위한 REST API 명세서, DB 스키마, RBAC 보안 권한 매트릭스 및 버전별 릴리즈 대장 문서화
 
 ---
 
@@ -28,12 +27,12 @@
 |                       [ Client Layer: Flutter Web / Mobile ]                      |
 |                                                                                   |
 |   +-----------------------------------+     +---------------------------------+   |
-|   |   ViewerScreen (성도용 열람 화면)   |     |   AdminScreen (관리자 관리 화면)  |   |
-|   |  - 반응형 분기 (Width < 600px)    |     |  - Firebase Auth 로그인 인증     |   |
-|   |    * Mobile: 2단 카드형 레이아웃   |     |  - 예배 인도자(presider) 분리   |   |
-|   |    * PC Web: 3열 정렬 테이블      |     |  - 다중 이미지 클라이언트 압축    |   |
-|   |  - 상단 토글형 인라인 YouTube 카드 |     |    (maxWidth: 1200, quality: 80)|   |
-|   |    (showFullscreenButton: false)  |     |  - 등록 주보 CRUD 및 샘플 채우기|   |
+|   |   ViewerScreen (성도용 4탭 뷰어)   |     |   AdminScreen (관리자 CMS)       |   |
+|   |  - 종이 주보 4면 대응 4탭 전환    |     |  - Firebase Auth 로그인 인증     |   |
+|   |    (네이비/버건디/스카이/차콜)    |     |  - 2탭 관리 구조:               |   |
+|   |  - ValueNotifier 격리형 독립      |     |    1) 주간 주보 등록·수정       |   |
+|   |    YouTube 플레이어 (리프레시 0)  |     |    2) 교회 기본 안내 직접 수정  |   |
+|   |  - 성경·찬양·사도신경 터치 팝업   |     |  - 다중 이미지 클라이언트 압축    |   |
 |   +-----------------+-----------------+     +--------+---------------+--------+   |
 +---------------------|--------------------------------|---------------|------------+
                       | (1) Read Only                  | (2) Auth      | (3) Write
@@ -45,14 +44,14 @@
 |   +-----------------------------+    +----------------------------------------+   |
 |   |   Firebase Authentication   |    |            Firebase Hosting            |   |
 |   |  - Email/Password 인증      |    |  - 정적 웹 에셋 배포 (build/web)        |   |
-|   |  - ID Token (JWT) 발급      |    |  - SSL 인증서 및 글로벌 CDN 캐싱       |   |
+|   |  - ID Token (JWT) 발급      |    |  - --pwa-strategy=none (캐시 고착 방지) |   |
 |   +--------------+--------------+    +----------------------------------------+   |
 |                  |                                                                |
 |                  +-----------------------+-----------------------+                |
 |                  v                       v                       v                |
 |   +-----------------------------+    +----------------------------------------+   |
 |   |       Cloud Firestore       |    |            Firebase Storage            |   |
-|   |  - DaebangBulletins/{id}    |    |  - bulletins/{timestamp}_{file}.jpg    |   |
+|   |  - DaebangBulletins/{id}    |    |  - bulletins/{timestamp}_{file}.jpg   |   |
 |   |  - ChurchSettings/info      |    |  - CORS: Origin[*] GET 허용            |   |
 |   |  - Rules: Read(All),        |    |  - Rules: Read(All), Write(Admin UID)  |   |
 |   |           Write(Admin UID)  |    |                                        |   |
@@ -62,61 +61,50 @@
 
 ---
 
-## 3. 주요 엔지니어링 구현 내용 (`v1.2.0` 기준)
+## 3. 주요 엔지니어링 구현 내용 (`v1.3.0` 기준)
 
-### ① 뷰포트 기반 이원화 반응형 레이아웃 및 예배 인도자 분리 (`lib/screens/viewer_screen.dart`)
-* 화면 가로 폭(`MediaQuery.of(context).size.width < 600`)을 실시간 감지하여 UI 구조를 분기했습니다.
-* **PC Web (`>= 600px`):** 좌측 예배 순서, 중앙 본문/제목(말씀선포 강조 박스), 우측 담당자로 구성된 3열 정렬 테이블 형태로 출력합니다.
-* **Mobile (`< 600px`):** 좁은 화면에서의 텍스트 겹침을 원천 차단하기 위해 `순서 ── 담당자` 상단 행과 `내용` 하단 블록의 2단 구조로 자동 전환됩니다.
-* **예배 인도자(`presider`)·설교자 분리 및 축도 동기화:** 관리자 페이지에서 설교자와 예배 인도자를 별도로 지정할 수 있으며, 주일 예배 헤더(`인도`)와 주일·수요 축도란에 자동 반영됩니다. (기존 주보 데이터는 설교자로 자동 폴백 처리)
+### ① 종이 주보 4면 기반 4탭 구조 & 반응형 레이아웃 (`lib/screens/viewer_screen.dart`)
+* **종이 주보 4면 1:1 매핑 및 고유 컬러 시스템 적용:**
+  * **1탭 (`주일예배` · 딥 네이비 `#263B7A`):** 표지 히어로 배너(표어·권호·인도자) 및 `* 예배의부름`부터 `* 축도`까지 주일 오전 예배 전체 순서
+  * **2탭 (`예배·봉사` · 버건디 `#A84458`):** 수요예배(8단계 전체 순서), 금요기도회(5단계 전체 순서 및 화·목 저녁기도회 안내), 다음 주 봉사 안내표(주일/수요/금요 기도 인도 분리), 섬기는 사람들 명단
+  * **3탭 (`소식·선교` · 스카이 블루 `#3275A8`):** 성도들의 우체통(교회 소식 및 `*` 하위 보조 안내 들여쓰기 처리), 선교편지/칼럼, 핀치 줌(`InteractiveViewer`) 지원 2열 활동 사진 갤러리
+  * **4탭 (`교회안내` · 차콜 네이비 `#3C465E`):** 교회 소개·새가족 등록 안내, 주일·평일 예배 시간표, 온라인 헌금 계좌 원클릭 복사(`Clipboard`), 찾아오시는 길
+* **뷰포트 기반 이원화 레이아웃 (`Width >= 600px` 분기):** PC 웹에서는 전통 종이 주보의 좌·우 고정폭(`110px`) + 정중앙 정렬 제목 + 양측 점선(`Divider`) 리더선을 유지하고, 모바일에서는 2단 카드형으로 자동 전환합니다.
 
-### ② 상단 토글형 인라인 YouTube 플레이어 및 실시간 교회 안내 연동
-* **토글형 인라인 영상 카드:** 상단 날짜 선택바 우측의 붉은색 `▶ 예배영상` 버튼을 누를 때만 `youtube_player_iframe` 기반 16:9 플레이어 카드가 펼쳐지며, 카드 닫기(`X`) 또는 주차 변경 시 플레이어 컨트롤러가 자동 해제되어 브라우저 리소스 누수를 방지합니다.
-* **동적 교회 안내 연동:** 하단 `예배 시간 및 섬기는 이들 안내` 섹션은 Firestore `ChurchSettings/info` 문서를 실시간 구독하여 앱 재배포 없이도 운영 정보를 즉시 갱신할 수 있습니다.
+### ② `ValueNotifier` 격리형 독립 YouTube 플레이어 아키텍처
+* **상태 격리 설계:** Flutter Web 환경에서 상위 위젯 `setState` 호출 시 HTML `<iframe>`(`HtmlElementView`)이 재마운트되어 영상이 리프레시·정지되는 문제를 해결하기 위해, 탭 상태(`_tabIndexNotifier`)와 영상 재생 상태(`_activeYoutubeUrlNotifier`)를 별도의 `ValueNotifier`와 독립 위젯(`_IsolatedYoutubePlayerCard`)으로 분리했습니다.
+* 성도님들이 예배 실황 영상을 재생한 상태에서 하단 4개 탭을 자유롭게 전환해도 영상이 끊기거나 새로고침되지 않습니다.
 
-### ③ 클라이언트 사이드 이미지 자동 압축 및 Storage 파이프라인 (`lib/screens/admin_screen.dart`)
-* 고화질 스마트폰 원본 사진(장당 4~8MB)을 그대로 업로드할 경우 발생하는 스토리지 및 트래픽 초과를 방지하기 위해, 클라이언트 단에서 `image` 패키지로 리사이징·압축(`maxWidth: 1200, quality: 80`)을 수행합니다.
-* 별도 백엔드 이미지 처리 서버 없이 장당 200~300KB 수준으로 압축 후 Firebase Storage에 직접 업로드하고 다운로드 URL을 Firestore 문서에 바인딩합니다.
+### ③ 예배 중 즉시 열람 가능한 터치형 본문·가사 팝업 (`BottomSheet`)
+* 주일예배의 `* 신앙고백(사도신경)`(내장 전문)과 관리자가 본문·가사를 등록한 `찬양`, `성경봉독`, `헌금찬양` 항목을 터치하면 글자 크기 확대/축소(`가- / 가+`)를 지원하는 읽기 전용 바텀시트가 열립니다. (본문·가사 미등록 항목은 불필요한 터치 배지를 자동 숨김 처리)
 
-### ④ 서버 측 보안 규칙(Security Rules) 기반 RBAC 접근 제어
-* 프론트엔드 UI 숨김 처리만으로는 REST API 직접 호출 우회를 막을 수 없으므로, Firestore(`DaebangBulletins`, `ChurchSettings/info`)와 Storage의 서버 측 Security Rules에 `request.auth.uid` 검증을 적용하여 **비로그인 읽기(Read-Only)와 관리자 전용 쓰기(Write)**를 엄격히 분리했습니다.
+### ④ 관리자 CMS 고도화: 교회 기본 안내 직접 수정 UI (`lib/screens/admin_screen.dart`)
+* 관리자 로그인 후 `1. 주간 주보 등록·수정`과 `2. 교회 기본 안내 수정` 2개 탭으로 운영할 수 있도록 개선했습니다.
+* 개발자나 Firebase 콘솔 도움 없이도 비개발자 관리자가 웹 화면에서 직접 교역자·직분자·선교사 명단, 예배 시간표, 온라인 헌금 계좌, 찾아오시는 길을 수정해 `ChurchSettings/info`에 즉시 반영할 수 있습니다.
 
 ---
 
 ## 4. 프로덕션 트러블슈팅 (Production Troubleshooting)
 
-실제 웹 배포 및 크로스 디바이스 검증 과정에서 발생한 핵심 이슈와 근본 원인 해결(RCA) 내역입니다.
-
 | 이슈 구분 | 발생 증상 및 원인 | 해결 방안 (Engineering Solution) |
 | :--- | :--- | :--- |
-| **외부 이미지 CORS 차단** | 초기 Google Drive 외부 링크 연동 시 Flutter Web 렌더러에서 브라우저 CORS 정책 위반(`statusCode: 0`) 발생 | 외부 링크 방식을 폐기하고, 클라이언트 자동 압축 후 Firebase Storage에 직접 업로드하는 자체 미디어 파이프라인으로 전환 |
+| **외부 이미지 CORS 차단** | 초기 Google Drive 외부 링크 연동 시 Flutter Web CanvasKit 렌더러에서 CORS 정책 위반(`statusCode: 0`) 발생 | 외부 링크 방식을 폐기하고, 클라이언트 자동 압축 후 Firebase Storage에 직접 업로드하는 자체 미디어 파이프라인으로 전환 |
 | **Storage 버킷 CORS 정책** | Storage 업로드 성공 후 웹 브라우저에서 썸네일 호출 시 `statusCode: 0` 에러 발생 | Google Cloud Shell에서 `cors.json`을 정의하고 `gsutil cors set` 명령어로 버킷 레벨의 `GET` 요청 CORS 헤더 허용 |
-| **동적 텍스트 UI 오버플로우** | 긴 직함 입력 시 우측 고정폭 열에서 화면 경계 오버플로우 발생 및 모바일 좁은 폭에서의 텍스트 겹침 | `600px` 기준 반응형 분기(`_buildResponsiveWorshipRow`)를 적용하여 모바일에서는 2단 카드형, PC에서는 3열 테이블형으로 구조 분리 |
-| **배포 후 캐시 고착 이슈** | `firebase deploy` 완료 후에도 Flutter Web의 기본 Service Worker가 이전 빌드를 캐싱하여 신규 배포본 미반영 | 브라우저 Site Data 초기화 및 빌드 캐시 제어를 적용해 배포 즉시 최신 버전이 반영되도록 개선 |
-| **웹 인라인 YouTube 전체화면 충돌 (`v1.2.0`)** | 카드 레이아웃 내부의 `<iframe>`에서 자체 전체화면 API 호출 시 브라우저 레이어 충돌로 렌더링 오류 발생 | `YoutubePlayerParams`의 `showFullscreenButton: false`로 내부 충돌을 차단하고, 카드 우측 상단에 외부 창으로 열리는 `크게 보기` 버튼을 분리 배치 |
+| **동적 텍스트 UI 오버플로우** | 긴 직함 입력 시 우측 고정폭 열 오버플로우 및 모바일 좁은 폭에서의 텍스트 겹침 발생 | `600px` 기준 반응형 분기를 적용하여 PC에서는 정중앙 정렬 3단 점선 양식, 모바일에서는 2단 카드형으로 구조 분리 |
+| **웹 인라인 YouTube 전체화면 충돌 (`v1.2.0`)** | 카드 내부 `<iframe>` 자체 전체화면 API 호출 시 브라우저 레이어 충돌 발생 | `showFullscreenButton: false`로 내부 충돌을 차단하고, 카드 우측 상단에 외부 창으로 열리는 `크게 보기` 버튼 분리 |
+| **탭 전환 시 YouTube `<iframe>` 리프레시 (`v1.3.0`)** | 탭 전환 `setState` 시 상위 위젯 트리가 재평가되면서 Flutter Web `HtmlElementView`가 재마운트되어 영상 초기화 | 탭 상태와 YouTube 플레이어 상태를 `ValueNotifier` 및 독립 위젯으로 완전 격리하여 탭 전환 시 리빌드 0회 달성 |
+| **모바일 바텀시트 가사 하단 잘림 (`v1.3.0`)** | `mainAxisSize: MainAxisSize.min` 내부 스크롤 영역 높이 충돌로 긴 찬송가 가사 하단이 닫기 버튼에 가려짐 | `ConstrainedBox` + `Flexible` + 하단 여백 구조로 변경하여 가사 길이에 관계없이 닫기 버튼 위까지 정상 스크롤되도록 수정 |
 
 ---
 
-## 5. 화면 미리보기 (Screenshots)
-
-| PC 웹 뷰어 (3열 정렬 양식) | 모바일 뷰어 (2단 카드형) | 관리자 사진 압축 업로드 |
-| :---: | :---: | :---: |
-| ![PC Viewer](docs/images/pc_viewer.png) | ![Mobile Viewer](docs/images/mobile_viewer.png) | ![Admin Upload](docs/images/admin_upload.png) |
-
----
-
-## 6. 프로젝트 구조 (Directory Structure)
+## 5. 프로젝트 구조 (Directory Structure)
 
 ```text
 church-bulletin-serverless/
 ├── docs/
-│   ├── images/
-│   │   ├── pc_viewer.png
-│   │   ├── mobile_viewer.png
-│   │   └── admin_upload.png
-│   ├── 대방교회_온라인_주보_구축_및_트러블슈팅_보고서_v1.2.docx
-│   ├── 대방교회_온라인_주보_QA_검증_및_API_명세서_v1.2.docx
-│   └── 대방교회_온라인_주보_릴리즈_및_수정이력_대장.xlsx
+│   ├── 대방교회_온라인_주보_구축_및_트러블슈팅_보고서_v1.3.md
+│   ├── 대방교회_온라인_주보_QA_검증_및_API_명세서_v1.3.md
+│   └── 대방교회_온라인_주보_릴리즈_및_수정이력_대장_v1.3.md
 ├── church_bulletin/
 │   └── lib/
 │       ├── models/
@@ -132,17 +120,15 @@ church-bulletin-serverless/
 
 ---
 
-## 7. 기술 문서 및 QA 핸드오프 산출물 (`docs/`)
+## 6. 기술 문서 및 QA 핸드오프 산출물 (`docs/`)
 
-개발 및 운영 고도화 과정에서 QA 조직이 블랙박스/화이트박스 테스트와 변경 이력 추적을 즉시 수행할 수 있도록 아래 공식 문서를 작성하여 관리하고 있습니다.
-
-* 📄 **[구축 및 트러블슈팅 보고서 (v1.2)](docs/대방교회_온라인_주보_구축_및_트러블슈팅_보고서_v1.2.docx):** 릴리즈 노트(1페이지), 전체 시스템 설계, 구현 상세, 트러블슈팅 7건 요약 및 주간 운영 매뉴얼
-* 📄 **[QA 검증 및 API 명세서 (v1.2)](docs/대방교회_온라인_주보_QA_검증_및_API_명세서_v1.2.docx):** 릴리즈 노트(1페이지), Firebase REST API 엔드포인트 명세, cURL 샘플, DB 스키마 정의서, 보안 권한 매트릭스 및 E2E 테스트 케이스 12종
-* 📊 **[버전별 릴리즈 및 수정 이력 대장](docs/대방교회_온라인_주보_릴리즈_및_수정이력_대장.xlsx):** `v1.0.0` ~ `v1.2.0` 세부 변경 이력, QA 검증 포인트 및 자동 집계 요약 대시보드
+* 📄 **[구축 및 트러블슈팅 보고서 (v1.3)](docs/대방교회_온라인_주보_구축_및_트러블슈팅_보고서_v1.3.md):** v1.3.0 릴리즈 노트, 전체 시스템 설계, 구현 상세, 프로덕션 트러블슈팅 8건 요약 및 주간 운영 매뉴얼
+* 📄 **[QA 검증 및 API 명세서 (v1.3)](docs/대방교회_온라인_주보_QA_검증_및_API_명세서_v1.3.md):** Firebase REST API 엔드포인트 명세, DB 스키마 정의서(`DaebangBulletins`, `ChurchSettings/info`), RBAC 권한 매트릭스 및 E2E 회귀 테스트 케이스 16종
+* 📊 **[버전별 릴리즈 및 수정 이력 대장 (v1.3)](docs/대방교회_온라인_주보_릴리즈_및_수정이력_대장_v1.3.md):** `v1.0.0` ~ `v1.3.0` 세부 변경 이력, 모듈별 집계 및 QA 검증 포인트
 
 ---
 
-## 8. 로컬 실행 및 배포 방법 (Build & Deploy)
+## 7. 로컬 실행 및 배포 방법 (Build & Deploy)
 
 ```bash
 # 1. 프로젝트 앱 폴더 이동 및 의존성 패키지 설치
@@ -152,7 +138,7 @@ flutter pub get
 # 2. 로컬 웹 개발 서버 실행
 flutter run -d chrome
 
-# 3. 프로덕션 릴리즈 빌드 및 Firebase Hosting 배포
-flutter build web --release
+# 3. 프로덕션 릴리즈 빌드 (캐시 고착 방지) 및 Firebase Hosting 배포
+flutter build web --release --pwa-strategy=none
 firebase deploy --only hosting
 ```
