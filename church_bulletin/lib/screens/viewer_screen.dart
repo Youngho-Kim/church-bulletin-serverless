@@ -703,7 +703,7 @@ class _ViewerScreenState extends State<ViewerScreen> {
               ),
               _buildWorshipItemRow(
                 order: '* 송      영',
-                content: '찬양하라 내 영혼아 내 속에 있는 것들아 다 찬양하라',
+                content: '찬양하라 내 영혼아, 찬양하라 내 영혼아. 내 속에 있는 것들아 다 찬양하라.',
                 person: '다 함 께',
               ),
               _buildWorshipItemRow(

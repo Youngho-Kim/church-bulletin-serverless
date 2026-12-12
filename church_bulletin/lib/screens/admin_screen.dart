@@ -712,6 +712,7 @@ class _AdminScreenState extends State<AdminScreen> with SingleTickerProviderStat
                           title: Text('${b.date} (${b.volume}) - ${b.sermonTitle}'),
                           subtitle: Text('설교: ${b.preacher} | 인도: ${b.presider}'),
                           trailing: IconButton(
+                            tooltip: '주보 삭제: ${b.date}',
                             icon: const Icon(Icons.delete_outline, color: Colors.red),
                             onPressed: () async {
                               await FirebaseFirestore.instance
