@@ -31,7 +31,7 @@ class _AdminScreenState extends State<AdminScreen> with SingleTickerProviderStat
     text: '범사에 그에게까지 자랄지라 그는 머리니 곧 그리스도라 (엡 4:15)',
   );
 
-  final _presiderCtrl = TextEditingController(text: '박건용 목사');
+  final _presiderCtrl = TextEditingController(text: '담임목사');
   final _callToWorshipCtrl = TextEditingController(text: '요 4:24');
   final _sundayPrayerCtrl = TextEditingController();
   final _nextWeekPrayerCtrl = TextEditingController();
@@ -41,7 +41,7 @@ class _AdminScreenState extends State<AdminScreen> with SingleTickerProviderStat
   final _sundayScriptureTextCtrl = TextEditingController();
   final _sermonSeriesCtrl = TextEditingController();
   final _sermonTitleCtrl = TextEditingController();
-  final _preacherCtrl = TextEditingController(text: '박건용 목사');
+  final _preacherCtrl = TextEditingController(text: '담임목사');
   final _offeringHymnCtrl = TextEditingController();
   final _offeringHymnLyricsCtrl = TextEditingController();
 
@@ -244,10 +244,10 @@ class _AdminScreenState extends State<AdminScreen> with SingleTickerProviderStat
       _volumeCtrl.text = '제45권 49호';
       _mottoCtrl.text = '그리스도를 닮아가는 공동체';
       _mottoVerseCtrl.text = '범사에 그에게까지 자랄지라 그는 머리니 곧 그리스도라 (엡 4:15)';
-      _presiderCtrl.text = '박건용 목사';
+      _presiderCtrl.text = '담임목사';
       _callToWorshipCtrl.text = '요 4:24';
-      _sundayPrayerCtrl.text = '임익빈 장로';
-      _nextWeekPrayerCtrl.text = '이원태 안수집사';
+      _sundayPrayerCtrl.text = '○○○ 장로';
+      _nextWeekPrayerCtrl.text = '○○○ 안수집사';
       _sundayHymn1Ctrl.text = '122장';
       _sundayHymn1LyricsCtrl.text =
           '(1) 참 반가운 성도여 다 이리 와서 베들레헴 성 안에 가 봅시다\n'
@@ -259,7 +259,7 @@ class _AdminScreenState extends State<AdminScreen> with SingleTickerProviderStat
           '14 지극히 높은 곳에서는 하나님께 영광이요 땅에서는 하나님이 기뻐하신 사람들 중에 평화로다 하니라';
       _sermonSeriesCtrl.text = '누가복음(06)/대림절(01)';
       _sermonTitleCtrl.text = '구주가 나셨으니';
-      _preacherCtrl.text = '박건용 목사';
+      _preacherCtrl.text = '담임목사';
       _offeringHymnCtrl.text = '125장';
       _offeringHymnLyricsCtrl.text = '(1) 천사들의 노래가 하늘에서 들리니 산과 들이 기뻐서 메아리쳐 울린다';
       _wedHymn1Ctrl.text = '382장';
@@ -275,8 +275,8 @@ class _AdminScreenState extends State<AdminScreen> with SingleTickerProviderStat
       _eveningPrayerNoteCtrl.text = '저녁기도회(화,목) : 고린도후서 (저녁 7시 30분)';
       _nextWeekWedPrayerCtrl.text = '합심 기도';
       _nextWeekFriPrayerCtrl.text = '합심 기도';
-      _nextWeekUshersCtrl.text = '이지영 집사';
-      _nextWeekOfferingCommitteeCtrl.text = '함미경 권사, 이원태 안수집사';
+      _nextWeekUshersCtrl.text = '○○○ 집사';
+      _nextWeekOfferingCommitteeCtrl.text = '○○○ 권사, ○○○ 안수집사';
       _nextWeekKitchenServiceCtrl.text = '식당 봉사부';
       _nextWeekGeneralServiceCtrl.text = '각 구역 및 부서';
       _announcementsCtrl.text =
@@ -482,7 +482,7 @@ class _AdminScreenState extends State<AdminScreen> with SingleTickerProviderStat
                         const Icon(Icons.lock_outline, size: 44, color: kNavy),
                         const SizedBox(height: 12),
                         const Text(
-                          '대방중앙교회 주보 관리자 인증',
+                          '온라인 주보 관리자 인증',
                           style: TextStyle(fontSize: 17, fontWeight: FontWeight.bold),
                         ),
                         const SizedBox(height: 18),
@@ -624,8 +624,8 @@ class _AdminScreenState extends State<AdminScreen> with SingleTickerProviderStat
               _buildFormCard('4. 다음 주 봉사 안내표', [
                 _buildField(_nextWeekWedPrayerCtrl, '기도 인도 (수요)'),
                 _buildField(_nextWeekFriPrayerCtrl, '기도 인도 (금요)'),
-                _buildField(_nextWeekUshersCtrl, '안내위원 (예: 이지영 집사)'),
-                _buildField(_nextWeekOfferingCommitteeCtrl, '헌금위원 (예: 함미경 권사, 이원태 안수집사)'),
+                _buildField(_nextWeekUshersCtrl, '안내위원 (예: ○○○ 집사)'),
+                _buildField(_nextWeekOfferingCommitteeCtrl, '헌금위원 (예: ○○○ 권사, ○○○ 안수집사)'),
                 _buildField(_nextWeekKitchenServiceCtrl, '식당 봉사'),
                 _buildField(_nextWeekGeneralServiceCtrl, '일반 봉사'),
               ]),
@@ -757,7 +757,7 @@ class _AdminScreenState extends State<AdminScreen> with SingleTickerProviderStat
                 ),
               ),
               _buildFormCard('교회 소개 및 등록 안내', [
-                _buildField(_churchIntroCtrl, '대방중앙교회 소개', maxLines: 4),
+                _buildField(_churchIntroCtrl, '교회 소개', maxLines: 4),
                 _buildField(_registrationGuideCtrl, '새가족 등록 안내', maxLines: 3),
               ]),
               _buildFormCard('섬기는 사람들 명단', [

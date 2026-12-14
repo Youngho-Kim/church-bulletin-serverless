@@ -284,7 +284,7 @@ class _ViewerScreenState extends State<ViewerScreen> {
               elevation: 0,
               centerTitle: true,
               title: const Text(
-                '대방중앙교회 주간 주보',
+                '온라인 주간 주보',
                 style: TextStyle(fontWeight: FontWeight.bold, fontSize: 18),
               ),
               actions: [
@@ -630,7 +630,7 @@ class _ViewerScreenState extends State<ViewerScreen> {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(
-                            '좋·은·이·웃',
+                            '온라인 주간 주보',
                             style: TextStyle(
                               color: kGreen,
                               fontSize: 11,
@@ -638,7 +638,7 @@ class _ViewerScreenState extends State<ViewerScreen> {
                             ),
                           ),
                           Text(
-                            '대방중앙교회',
+                            '우리 교회',
                             style: TextStyle(
                               fontSize: 19,
                               fontWeight: FontWeight.bold,
@@ -646,7 +646,7 @@ class _ViewerScreenState extends State<ViewerScreen> {
                             ),
                           ),
                           Text(
-                            '대한예수교장로회  |  담임목사 박건용',
+                            '주일 예배 및 교회 소식',
                             style: TextStyle(fontSize: 11.5, color: Color(0xFF64748B)),
                           ),
                         ],
@@ -703,7 +703,7 @@ class _ViewerScreenState extends State<ViewerScreen> {
               ),
               _buildWorshipItemRow(
                 order: '* 송      영',
-                content: '찬양하라 내 영혼아, 찬양하라 내 영혼아. \n내 속에 있는 것들아 다 찬양하라.',
+                content: '찬양하라 내 영혼아, 찬양하라 내 영혼아. 내 속에 있는 것들아 다 찬양하라.',
                 person: '다 함 께',
               ),
               _buildWorshipItemRow(
@@ -1183,7 +1183,7 @@ class _ViewerScreenState extends State<ViewerScreen> {
       children: [
         _buildSectionCard(
           headerColor: kCharcoal,
-          title: '대방중앙교회는? · 등록안내',
+          title: '교회 소개 · 등록안내',
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [

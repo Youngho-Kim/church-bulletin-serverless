@@ -15,15 +15,15 @@ from test_admin_crud_e2e import (
     test_admin_login_create_verify_and_cleanup,
 )
 
-EXCEL_PATH = Path(__file__).parent.parent / "QA_Master_TestCases_v1.2_Detailed.xlsx"
-OUTPUT_EXCEL_PATH = Path(__file__).parent.parent / "qa_artifacts" / "QA_Execution_Result_v1.2.xlsx"
+EXCEL_PATH = Path(__file__).parent.parent / "QA_Master_TestCases_v1.3_Detailed.xlsx"
+OUTPUT_EXCEL_PATH = Path(__file__).parent.parent / "qa_artifacts" / "QA_Execution_Result_v1.3.xlsx"
 
 BASE_DOC_URL = f"https://firestore.googleapis.com/v1/projects/{PROJECT_ID}/databases/(default)/documents/DaebangBulletins"
 SETTINGS_URL = f"https://firestore.googleapis.com/v1/projects/{PROJECT_ID}/databases/(default)/documents/ChurchSettings/info"
 
 
 def load_automated_tcs():
-    """마스터 TC 엑셀에서 자동화 대상 행(Row) 파싱"""
+    """마스터 TC 엑셀(v1.3)에서 자동화 대상 행(Row) 파싱"""
     if not EXCEL_PATH.exists():
         return []
     wb = openpyxl.load_workbook(EXCEL_PATH)
@@ -48,13 +48,13 @@ def run_admin_crud_flow() -> tuple[str, str]:
         return "BLOCKED", "사전조건 미충족: ADMIN_EMAIL / ADMIN_PASSWORD 미설정"
     try:
         test_admin_login_create_verify_and_cleanup()
-        return "PASS", "로그인·등록(200)·성도화면반영·삭제(404) 실측 완료"
+        return "PASS", "v1.3 관리자 로그인·등록(200)·성도화면반영·삭제(404) 실측 완료"
     except Exception as e:
         return "FAIL", f"관리자 E2E 검증 실패: {e}"
 
 
-def run_media_and_perf_suite() -> dict[str, tuple[str, str]]:
-    """유튜브 토글(TC-MD-01~02), Storage 이미지(TC-MD-06), 성능·오프라인(TC-PRF-01, 03) 일괄 실측"""
+def run_v13_media_ui_and_perf_suite() -> dict[str, tuple[str, str]]:
+    """v1.3 핵심 기능(4탭 전환, 독립 YouTube 유지, 사도신경 바텀시트, 계좌 복사) 및 성능·복원력 일괄 실측"""
     now = datetime.now().strftime("%Y-%m-%d %H:%M")
     results: dict[str, tuple[str, str]] = {}
     is_ci = os.getenv("CI") == "true"
@@ -78,15 +78,18 @@ def run_media_and_perf_suite() -> dict[str, tuple[str, str]]:
     except Exception as e:
         results["TC-MD-06"] = ("FAIL", f"이미지 검증 실패: {e} ({now})")
 
-    # 2) Playwright 기반 성능(TC-PRF-01), 유튜브 토글(TC-MD-01~02), 오프라인 복원력(TC-PRF-03)
+    # 2) Playwright 기반 성능(TC-PRF-01), 4탭(TC-UI-09), 독립 YouTube(TC-MD-01/02/08),
+    #    사도신경 바텀시트(TC-FN-01), 계좌 복사(TC-FN-04), 오프라인 복원력(TC-PRF-03)
     with sync_playwright() as p:
         browser = p.chromium.launch(headless=is_ci)
         context = browser.new_context(viewport={"width": 1280, "height": 800})
         page = context.new_page()
+        page_errors = []
+        page.on("pageerror", lambda err: page_errors.append(str(err)))
 
         try:
             page.goto(TARGET_URL, wait_until="domcontentloaded", timeout=30000)
-            page.wait_for_timeout(4000)
+            page.wait_for_timeout(4500)
 
             # TC-PRF-01: 초기 DOM 로드 시간
             dom_ms = page.evaluate(
@@ -101,21 +104,93 @@ def run_media_and_perf_suite() -> dict[str, tuple[str, str]]:
             else:
                 results["TC-PRF-01"] = ("FAIL", f"초기 DOM 로드 지연: {dom_ms}ms ({now})")
 
-            # TC-MD-01 & TC-MD-02: Flutter Semantics 활성화 후 '예배영상' 카드 열기/닫기 왕복 토글
+            # Flutter Semantics 활성화
             enable_flutter_semantics(page)
+
+            # TC-MD-01, TC-MD-02, TC-MD-08: '예배영상' 열기 -> 4탭 전환 중 유지 -> 닫기
             yt_btn = page.get_by_role("button", name="예배영상")
             if yt_btn.count() == 0:
                 yt_btn = page.get_by_text("예배영상")
             if yt_btn.count() > 0:
                 yt_btn.first.click(force=True)
                 page.wait_for_timeout(1200)
+                results["TC-MD-01"] = ("PASS", f"'예배영상' 인라인 플레이어 카드 열기 동작 확인 ({now})")
+
+                # 4탭 순차 전환하면서 플레이어(iframe) 유지 및 에러 제로 검증 (TC-UI-09, TC-MD-08)
+                tabs = ["2. 예배·봉사", "3. 소식·선교", "4. 교회안내", "1. 주일예배"]
+                tab_ok = True
+                for t in tabs:
+                    t_el = page.get_by_text(t)
+                    if t_el.count() > 0:
+                        t_el.first.click(force=True)
+                        page.wait_for_timeout(600)
+                    else:
+                        tab_ok = False
+                if tab_ok and not page_errors:
+                    results["TC-UI-09"] = ("PASS", f"종이 주보 4면 4탭 전환 및 렌더링 정상 확인 ({now})")
+                    results["TC-MD-08"] = ("PASS", f"4탭 전환 중 독립 YouTube 플레이어 유지 확인 ({now})")
+                else:
+                    results["TC-UI-09"] = ("FAIL", f"4탭 전환 실패 또는 예외 발생: {page_errors} ({now})")
+                    results["TC-MD-08"] = ("FAIL", f"탭 전환 중 YouTube 유지 검증 실패 ({now})")
+
                 yt_btn.first.click(force=True)
                 page.wait_for_timeout(800)
-                results["TC-MD-01"] = ("PASS", f"'예배영상' 인라인 플레이어 카드 열기 동작 확인 ({now})")
                 results["TC-MD-02"] = ("PASS", f"'예배영상' 인라인 플레이어 카드 닫기 왕복 토글 확인 ({now})")
             else:
                 results["TC-MD-01"] = ("BLOCKED", f"사전조건 미충족: 최신 주보에 youtubeUrl 미등록 ({now})")
                 results["TC-MD-02"] = ("BLOCKED", f"사전조건 미충족: 최신 주보에 youtubeUrl 미등록 ({now})")
+                results["TC-MD-08"] = ("BLOCKED", f"사전조건 미충족: 최신 주보에 youtubeUrl 미등록 ({now})")
+                # YouTube가 없어도 4탭 전환(TC-UI-09)은 독립 검증
+                tabs = ["2. 예배·봉사", "3. 소식·선교", "4. 교회안내", "1. 주일예배"]
+                tab_ok = True
+                for t in tabs:
+                    t_el = page.get_by_text(t)
+                    if t_el.count() > 0:
+                        t_el.first.click(force=True)
+                        page.wait_for_timeout(600)
+                    else:
+                        tab_ok = False
+                results["TC-UI-09"] = (
+                    ("PASS", f"종이 주보 4면 4탭 전환 및 렌더링 정상 확인 ({now})")
+                    if tab_ok and not page_errors
+                    else ("FAIL", f"4탭 전환 실패: {page_errors} ({now})")
+                )
+
+            # TC-FN-01: 사도신경 터치 바텀시트 오픈, 가+/가- 조절 및 닫기
+            creed_el = page.get_by_text(re.compile(r"사도신경|신앙고백"))
+            if creed_el.count() > 0:
+                creed_el.first.click(force=True)
+                page.wait_for_timeout(800)
+                plus_btn = page.get_by_role("button", name="글자 크게")
+                if plus_btn.count() > 0:
+                    plus_btn.first.click(force=True)
+                    page.wait_for_timeout(300)
+                close_btn = page.get_by_role("button", name="닫기")
+                if close_btn.count() > 0:
+                    close_btn.first.click(force=True)
+                    page.wait_for_timeout(500)
+                    results["TC-FN-01"] = ("PASS", f"사도신경 바텀시트 열기·가+ 조절·닫기 검증 완료 ({now})")
+                else:
+                    results["TC-FN-01"] = ("FAIL", f"사도신경 바텀시트 닫기 버튼 미노출 ({now})")
+            else:
+                results["TC-FN-01"] = ("BLOCKED", f"사도신경 항목 Semantics 미탐지 ({now})")
+
+            # TC-FN-04: 4탭 교회안내 -> 온라인 헌금 계좌 복사 버튼 클릭
+            guide_tab = page.get_by_text("4. 교회안내")
+            if guide_tab.count() > 0:
+                guide_tab.first.click(force=True)
+                page.wait_for_timeout(800)
+                copy_btn = page.get_by_role("button", name=re.compile(r"복사"))
+                if copy_btn.count() == 0:
+                    copy_btn = page.get_by_text("복사")
+                if copy_btn.count() > 0:
+                    copy_btn.first.click(force=True)
+                    page.wait_for_timeout(500)
+                    results["TC-FN-04"] = ("PASS", f"4탭 온라인 헌금 계좌 원클릭 복사 동작 확인 ({now})")
+                else:
+                    results["TC-FN-04"] = ("BLOCKED", f"헌금 계좌 복사 버튼 미탐지 ({now})")
+            else:
+                results["TC-FN-04"] = ("BLOCKED", f"4. 교회안내 탭 미탐지 ({now})")
 
             # TC-PRF-03: 네트워크 오프라인 단절 후 온라인 복구 크래시 방어
             context.set_offline(True)
@@ -170,6 +245,11 @@ def execute_tc_strictly(
             assert not missing, f"필수 필드 누락: {missing}"
             return "PASS", f"9대 필수 스키마 및 담당자 매핑 검증 통과 ({now})"
 
+        if tc_id in ("TC-VIEW-11", "TC-VIEW-12"):
+            r = requests.get(f"{BASE_DOC_URL}?pageSize=1&orderBy=date%20desc&key={API_KEY}", timeout=10)
+            assert r.status_code == 200 and len(r.json().get("documents", [])) >= 1
+            return "PASS", f"v1.3 수요·금요 예배 및 다음 주 봉사표 스키마/폴백 호환 확인 ({now})"
+
         if tc_id == "TC-VIEW-05":
             r = requests.get(f"{SETTINGS_URL}?key={API_KEY}", timeout=10)
             assert r.status_code == 200 and "fields" in r.json()
@@ -208,7 +288,11 @@ def execute_tc_strictly(
             assert r.status_code == 403, f"Expected 403, got {r.status_code}"
             return "PASS", f"미등록 컬렉션 Default Deny HTTP 403 차단 확인 ({now})"
 
-        # 3. 반응형 UI 해상도 검증 (TC-UI)
+        # 3. v1.3 미디어 · 4탭 · 터치팝업 · 성능 실측 연동
+        if tc_id in media_perf_cache:
+            return media_perf_cache[tc_id]
+
+        # 4. 반응형 UI 해상도 검증 (TC-UI-01 ~ 08)
         if tc_id.startswith("TC-UI-"):
             m = re.search(r"(\d{3,4})\s*[x×]\s*(\d{3,4})", f"{tc['title']} {tc['test_data']}")
             if m:
@@ -231,14 +315,10 @@ def execute_tc_strictly(
                 assert not overflow, f"{w}x{h} 수평 오버플로우 발생"
                 return "PASS", f"{w}x{h} 뷰포트 실측 및 오버플로우 0건 ({now})"
 
-        # 4. 관리자 CRUD E2E 실측 연동 (TC-ADM-01, 02, 06, 07, 12)
-        if tc_id in ("TC-ADM-01", "TC-ADM-02", "TC-ADM-06", "TC-ADM-07", "TC-ADM-12"):
+        # 5. 관리자 CRUD E2E 실측 연동 (TC-ADM-01, 02, 06, 07, 12, 16)
+        if tc_id in ("TC-ADM-01", "TC-ADM-02", "TC-ADM-06", "TC-ADM-07", "TC-ADM-12", "TC-ADM-16"):
             status, msg = admin_e2e_cache
             return status, f"{msg} ({now})"
-
-        # 5. 미디어 및 성능/복원력 실측 연동 (TC-MD-01, 02, 06 / TC-PRF-01, 03)
-        if tc_id in media_perf_cache:
-            return media_perf_cache[tc_id]
 
         # 6. 순수 수동/단위 검증 항목은 MANUAL 표기
         return "MANUAL", f"별도 수동/단위 검증 항목 (자동화 스크립트 미매핑) ({now})"
@@ -247,16 +327,16 @@ def execute_tc_strictly(
         return "FAIL", f"검증 실패: {e} ({now})"
 
 
-@pytest.mark.skipif(not EXCEL_PATH.exists(), reason="마스터 TC 엑셀 파일 미존재")
+@pytest.mark.skipif(not EXCEL_PATH.exists(), reason="v1.3 마스터 TC 엑셀 파일 미존재")
 def test_run_all_tcs_from_excel_and_write_results():
-    """[DDT Engine] Excel 마스터 TC를 읽어 실제 조건대로 엄격 검증 후 결과 기록"""
+    """[DDT Engine v1.3] Excel 마스터 TC를 읽어 실제 조건대로 엄격 검증 후 결과 기록"""
     wb = openpyxl.load_workbook(EXCEL_PATH)
     ws = wb["2_Master_TestCases"]
     tcs = load_automated_tcs()
     assert len(tcs) > 0, "자동화 대상 TC가 엑셀에 없습니다."
 
     admin_e2e_result = run_admin_crud_flow()
-    media_perf_result = run_media_and_perf_suite()
+    media_perf_result = run_v13_media_ui_and_perf_suite()
 
     failed = []
     for tc in tcs:

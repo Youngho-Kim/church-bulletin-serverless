@@ -99,7 +99,7 @@ class Bulletin {
 
   factory Bulletin.fromFirestore(DocumentSnapshot doc) {
     final data = doc.data() as Map<String, dynamic>? ?? {};
-    final preacherVal = (data['preacher'] ?? '박건용 목사').toString();
+    final preacherVal = (data['preacher'] ?? '담임목사').toString();
     final presiderVal = (data['presider'] ?? '').toString().trim();
     final legacyWedFri = (data['nextWeekWedFriPrayer'] ?? '합심 기도').toString();
 
@@ -225,16 +225,16 @@ class ChurchInfo {
   factory ChurchInfo.defaults() {
     return ChurchInfo(
       churchIntro:
-          '대방중앙교회는 대한예수교장로회(합동) 교단, 서울노회, 남부시찰회에 소속되어 있는 장로교회입니다.\n'
-          '평범한 일상을 살아가며 말씀과 기도로 삶을 세워가고, 이웃을 향한 사랑을 실천하기를 힘쓰는 성도들의 공동체입니다.',
+          '우리 교회는 말씀과 기도로 삶을 세워가고, 이웃을 향한 사랑을 실천하는 신앙 공동체입니다.\n'
+          '(관리자 페이지의 [2. 교회 기본 안내 수정] 탭에서 교회 소개를 입력해 주세요.)',
       registrationGuide:
           '1) 교역자에게 의사를 표해 주시거나 예배실·복도에 비치된 등록카드를 작성해 헌금함에 넣어주시면 연락드립니다.\n'
           '2) 등록카드 작성 및 교역자 면담 후 새신자반을 함께 수료하시면 등록교인이 됩니다.',
-      ministers: '담임목사: 박건용  |  부목사: 노희성  |  전도사: 윤신',
-      officers: '장로: 임익빈  |  안수집사: 이원태',
+      ministers: '담임목사: ○○○  |  부목사: ○○○  |  전도사: ○○○',
+      officers: '장로: ○○○  |  안수집사: ○○○',
       missionaries:
-          '박순영(미얀마), 양해지/박주이(북아프리카), 김찬종/주연희(태국), 김성환/오선영(부르키나파소), 박성호/차양실(루마니아)',
-      supportedOrgs: '다.세.연(다음세대 사역), B.I.M(청소년 사역), KOSTA(국제복음주의학생 연합회)',
+          '협력 선교사 명단 (관리자 페이지에서 입력)',
+      supportedOrgs: '후원 협력 단체 명단 (관리자 페이지에서 입력)',
       sundaySchedule:
           '1부 예배 : 오전 11:00 (본당)\n'
           '2부 예배 : 오후 2:00 (본당)\n'
@@ -245,9 +245,9 @@ class ChurchInfo {
           '수요 예배 : 오후 7:30 (본당)\n'
           '저녁 기도회(화, 목) : 오후 7:30 (본당)\n'
           '금요 기도회 : 오후 8:30 (본당)',
-      offeringAccount: '우리은행 1005-302-669490 (예금주: 대방중앙교회)',
-      address: '서울특별시 동작구 대방동 508번지 대방1차 e편한세상A 상가동 3, 4층 (대방역 2·3번 출구 인근)',
-      phoneAndWeb: '교회 전화: 02) 814-5323  |  홈페이지: www.daebangdong.net',
+      offeringAccount: '○○은행 000-000-000000 (예금주: ○○교회)',
+      address: '서울특별시 ○○구 ○○로 000 (○○역 인근)',
+      phoneAndWeb: '교회 전화: 02-000-0000  |  홈페이지: https://example.org',
     );
   }
 

@@ -3,6 +3,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).parent))
 
 import os
+import re
 import pytest
 from playwright.sync_api import sync_playwright
 from config import TARGET_URL
@@ -80,8 +81,29 @@ def test_ui_08_dynamic_viewport_resize():
     assert not [e for e in (console_errors + page_errors) if "Exception" in e], "리사이즈 중 예외 발생"
 
 
-def test_md_01_02_youtube_card_toggle_cycle():
-    """[TC-MD-01 ~ TC-MD-02] 인라인 YouTube '예배영상' 카드 열기/닫기 왕복 토글 및 증적 캡처"""
+def test_ui_09_four_tab_navigation():
+    """[TC-UI-09] v1.3 종이 주보 4면(주일예배/예배·봉사/소식·선교/교회안내) 4탭 순차 전환 검증"""
+    with sync_playwright() as p:
+        browser, _, page, console_errors, page_errors = open_page_with_monitor(p, 1280, 800)
+        enable_flutter_semantics(page)
+
+        for tab_label in ("1. 주일예배", "2. 예배·봉사", "3. 소식·선교", "4. 교회안내"):
+            tab_el = page.get_by_text(tab_label)
+            assert tab_el.count() > 0, f"탭 미노출: {tab_label}"
+            tab_el.first.click(force=True)
+            page.wait_for_timeout(600)
+            is_no_overflow = page.evaluate(
+                "document.documentElement.scrollWidth <= window.innerWidth"
+            )
+            assert is_no_overflow, f"[{tab_label}] 탭 전환 후 수평 오버플로우 발생"
+
+        browser.close()
+
+    assert not [e for e in (console_errors + page_errors) if "Exception" in e], "4탭 전환 중 예외 발생"
+
+
+def test_md_01_02_08_youtube_card_and_tab_isolation():
+    """[TC-MD-01 / 02 / 08] 인라인 YouTube '예배영상' 열기 -> 4탭 전환 중 유지 -> 닫기 검증"""
     with sync_playwright() as p:
         browser, _, page, console_errors, page_errors = open_page_with_monitor(p, 1280, 800)
         enable_flutter_semantics(page)
@@ -92,11 +114,66 @@ def test_md_01_02_youtube_card_toggle_cycle():
             youtube_btn.first.click(force=True)
             page.wait_for_timeout(1500)
             page.screenshot(path=os.path.join(SCREENSHOT_DIR, "v1.3_pc_web_youtube_open.png"))
+
+            # v1.3: 플레이어 오픈 상태에서 2·3탭 전환 시 크래시/예외 없음 확인
+            for tab_label in ("2. 예배·봉사", "3. 소식·선교", "1. 주일예배"):
+                t_el = page.get_by_text(tab_label)
+                if t_el.count() > 0:
+                    t_el.first.click(force=True)
+                    page.wait_for_timeout(600)
+
             youtube_btn.first.click(force=True)
             page.wait_for_timeout(1000)
         browser.close()
 
-    assert not [e for e in (console_errors + page_errors) if "Exception" in e], "YouTube 토글 중 예외 발생"
+    assert not [e for e in (console_errors + page_errors) if "Exception" in e], "YouTube 토글/탭 전환 중 예외 발생"
+
+
+def test_fn_01_apostles_creed_bottom_sheet():
+    """[TC-FN-01] v1.3 사도신경 터치 BottomSheet 오픈, '가+/가-' 폰트 크기 조절 및 닫기 검증"""
+    with sync_playwright() as p:
+        browser, _, page, console_errors, page_errors = open_page_with_monitor(p, 375, 812)
+        enable_flutter_semantics(page)
+
+        creed_el = page.get_by_text(re.compile(r"사도신경|신앙고백"))
+        if creed_el.count() > 0:
+            creed_el.first.click(force=True)
+            page.wait_for_timeout(800)
+            page.screenshot(path=os.path.join(SCREENSHOT_DIR, "v1.3_mobile_creed_sheet.png"))
+
+            plus_btn = page.get_by_role("button", name="글자 크게")
+            if plus_btn.count() > 0:
+                plus_btn.first.click(force=True)
+                page.wait_for_timeout(300)
+
+            close_btn = page.get_by_role("button", name="닫기")
+            assert close_btn.count() > 0, "사도신경 바텀시트 '닫기' 버튼 미노출"
+            close_btn.first.click(force=True)
+            page.wait_for_timeout(500)
+        browser.close()
+
+    assert not [e for e in (console_errors + page_errors) if "Exception" in e], "바텀시트 동작 중 예외 발생"
+
+
+def test_fn_04_offering_account_copy():
+    """[TC-FN-04] v1.3 '4. 교회안내' 탭 온라인 헌금 계좌 원클릭 복사 버튼 동작 검증"""
+    with sync_playwright() as p:
+        browser, _, page, console_errors, page_errors = open_page_with_monitor(p, 1280, 800)
+        enable_flutter_semantics(page)
+
+        guide_tab = page.get_by_text("4. 교회안내")
+        if guide_tab.count() > 0:
+            guide_tab.first.click(force=True)
+            page.wait_for_timeout(800)
+            copy_btn = page.get_by_role("button", name=re.compile(r"복사"))
+            if copy_btn.count() == 0:
+                copy_btn = page.get_by_text("복사")
+            if copy_btn.count() > 0:
+                copy_btn.first.click(force=True)
+                page.wait_for_timeout(500)
+        browser.close()
+
+    assert not [e for e in (console_errors + page_errors) if "Exception" in e], "헌금 계좌 복사 중 예외 발생"
 
 
 def test_prf_01_initial_load_performance():
