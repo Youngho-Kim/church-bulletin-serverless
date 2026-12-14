@@ -32,6 +32,8 @@
 qa_automation/.env
 qa_artifacts/
 .pytest_cache/
+**/__pycache__/
+*.py[cod]
 
 # ==========================================
 # 4. OS 및 임시 백업 파일

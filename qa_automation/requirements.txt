@@ -2,3 +2,4 @@ pytest
 requests
 playwright
 pytest-html
+openpyxl

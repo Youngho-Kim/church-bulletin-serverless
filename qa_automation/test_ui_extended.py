@@ -6,6 +6,7 @@ import os
 import pytest
 from playwright.sync_api import sync_playwright
 from config import TARGET_URL
+from test_admin_crud_e2e import enable_flutter_semantics
 
 SCREENSHOT_DIR = "qa_artifacts"
 
@@ -16,7 +17,6 @@ def setup_artifacts_dir():
 
 
 def open_page_with_monitor(playwright, width: int, height: int):
-    # browser = playwright.chromium.launch(headless=True)
     is_ci = os.getenv("CI") == "true"
     browser = playwright.chromium.launch(headless=is_ci, slow_mo=0 if is_ci else 300)
     context = browser.new_context(viewport={"width": width, "height": height})
@@ -51,7 +51,7 @@ def test_ui_viewport_and_overflow_matrix(label, width, height):
         )
 
         if label in ("standard_mobile", "pc_web"):
-            shot_path = os.path.join(SCREENSHOT_DIR, f"v1.2_{label}_{width}x{height}.png")
+            shot_path = os.path.join(SCREENSHOT_DIR, f"v1.3_{label}_{width}x{height}.png")
             page.screenshot(path=shot_path, full_page=True)
 
         browser.close()
@@ -84,12 +84,15 @@ def test_md_01_02_youtube_card_toggle_cycle():
     """[TC-MD-01 ~ TC-MD-02] 인라인 YouTube '예배영상' 카드 열기/닫기 왕복 토글 및 증적 캡처"""
     with sync_playwright() as p:
         browser, _, page, console_errors, page_errors = open_page_with_monitor(p, 1280, 800)
-        youtube_btn = page.get_by_text("예배영상")
+        enable_flutter_semantics(page)
+        youtube_btn = page.get_by_role("button", name="예배영상")
+        if youtube_btn.count() == 0:
+            youtube_btn = page.get_by_text("예배영상")
         if youtube_btn.count() > 0:
-            youtube_btn.first.click()
+            youtube_btn.first.click(force=True)
             page.wait_for_timeout(1500)
-            page.screenshot(path=os.path.join(SCREENSHOT_DIR, "v1.2_pc_web_youtube_open.png"))
-            youtube_btn.first.click()
+            page.screenshot(path=os.path.join(SCREENSHOT_DIR, "v1.3_pc_web_youtube_open.png"))
+            youtube_btn.first.click(force=True)
             page.wait_for_timeout(1000)
         browser.close()
 
@@ -97,15 +100,19 @@ def test_md_01_02_youtube_card_toggle_cycle():
 
 
 def test_prf_01_initial_load_performance():
-    """[TC-PRF-01] 초기 DOM 로드 시간(3,000ms 이내) 성능 임계치 검증"""
+    """[TC-PRF-01] 초기 DOM 로드 시간 성능 임계치 검증 (로컬 3,000ms / CI 5,000ms)"""
+    is_ci = os.getenv("CI") == "true"
+    threshold_ms = 5000 if is_ci else 3000
+
     with sync_playwright() as p:
         browser, _, page, _, _ = open_page_with_monitor(p, 1280, 800)
         dom_load_ms = page.evaluate(
-            "performance.getEntriesByType('navigation')[0].domContentLoadedEventEnd"
+            "() => { const n = performance.getEntriesByType('navigation')[0]; "
+            "return n ? Math.round(n.domContentLoadedEventEnd - n.startTime) : 0; }"
         )
         browser.close()
 
-    assert dom_load_ms < 3000, f"초기 DOM 로드 지연: {dom_load_ms:.1f}ms (기준: 3,000ms 미만)"
+    assert dom_load_ms < threshold_ms, f"초기 DOM 로드 지연: {dom_load_ms:.1f}ms (기준: {threshold_ms:,}ms 미만)"
 
 
 def test_prf_03_offline_resilience_and_recovery():

@@ -33,9 +33,10 @@ jobs:
           FIREBASE_PROJECT_ID: ${{ secrets.FIREBASE_PROJECT_ID }}
           FIREBASE_WEB_API_KEY: ${{ secrets.FIREBASE_WEB_API_KEY }}
           BULLETIN_TARGET_URL: ${{ secrets.BULLETIN_TARGET_URL }}
-          ADMIN_EMAIL: ${{secrets.ADMIN_EMAIL }}
+          ADMIN_EMAIL: ${{ secrets.ADMIN_EMAIL }}
           ADMIN_PASSWORD: ${{ secrets.ADMIN_PASSWORD }}
         run: |
+          mkdir -p qa_artifacts
           pytest qa_automation/ -v --html=qa_artifacts/weekly_qa_report.html --self-contained-html
 
       - name: 5. Upload QA Report & Screenshots (PC/Mobile)
