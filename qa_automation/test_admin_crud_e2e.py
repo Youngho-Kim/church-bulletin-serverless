@@ -40,19 +40,30 @@ def enable_flutter_semantics(page, timeout_ms: int = 15000):
 
 
 def fill_active_flutter_input(page, text: str):
-    """현재 포커스된 Flutter 입력창에 기존 값을 지우고 새 텍스트 입력"""
+    """현재 포커스된 Flutter 입력창에 기존 값을 지우고 새 텍스트 입력 (한글 포함 안전 입력)"""
     page.keyboard.press("Control+A")
     page.keyboard.press("Backspace")
-    page.keyboard.type(text)
+    page.wait_for_timeout(100)
+    page.keyboard.insert_text(text)
 
 
-def scroll_until_visible(page, locator, max_scrolls: int = 18, delta_y: int = 500):
-    """Flutter SingleChildScrollView 내부 위젯이 Semantics 트리에 노출될 때까지 스크롤"""
+def scroll_until_visible(page, locator, max_scrolls: int = 24, delta_y: int = 420):
+    """Flutter SingleChildScrollView 내부 위젯이 화면 중앙 부근에 노출될 때까지 스크롤"""
     for _ in range(max_scrolls):
         if locator.count() > 0:
             try:
-                if locator.first.is_visible():
-                    return locator.first
+                target = locator.first
+                if target.is_visible():
+                    box = target.bounding_box()
+                    if box and 120 <= box["y"] <= 640:
+                        return target
+                    # 화면 하단 가장자리에 걸려 있으면 조금 더 스크롤해 중앙으로 이동
+                    if box and box["y"] > 640:
+                        page.mouse.move(640, 450)
+                        page.mouse.wheel(0, 260)
+                        page.wait_for_timeout(300)
+                        return locator.first
+                    return target
             except Exception:
                 pass
         page.mouse.move(640, 450)
@@ -62,12 +73,26 @@ def scroll_until_visible(page, locator, max_scrolls: int = 18, delta_y: int = 50
 
 
 def fill_flutter_field_by_label(page, label_pattern, text: str):
-    """Flutter Web Semantics label(aria-label) 기반으로 입력창을 찾아 값 입력"""
+    """Flutter Web Semantics label(aria-label) 기반으로 입력창을 찾아 한글/영문 값 안전 입력"""
     locator = page.get_by_label(label_pattern)
     target = scroll_until_visible(page, locator)
-    target.click(force=True)
-    page.wait_for_timeout(250)
+    box = target.bounding_box()
+    if box:
+        page.mouse.click(box["x"] + box["width"] / 2, box["y"] + box["height"] / 2)
+    else:
+        target.click(force=True)
+    page.wait_for_timeout(300)
     fill_active_flutter_input(page, text)
+    page.wait_for_timeout(200)
+
+    # input/textarea DOM 값이 기대값과 다르면 fill()로 재시도
+    try:
+        current_val = target.input_value(timeout=1000)
+        if current_val != text:
+            target.fill(text, force=True)
+            page.wait_for_timeout(200)
+    except Exception:
+        pass
 
 
 def cleanup_test_bulletin_via_api(doc_url: str):
@@ -203,5 +228,4 @@ def test_admin_login_create_verify_and_cleanup():
 
         finally:
             browser.close()
-            # UI 테스트가 중간에 실패하더라도 프로덕션 DB에 2099-12-31 문서가 잔존하지 않도록 보장
             cleanup_test_bulletin_via_api(doc_url)

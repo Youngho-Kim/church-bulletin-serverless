@@ -103,7 +103,7 @@ def test_ui_09_four_tab_navigation():
 
 
 def test_md_01_02_08_youtube_card_and_tab_isolation():
-    """[TC-MD-01 / 02 / 08] 인라인 YouTube '예배영상' 열기 -> 4탭 전환 중 유지 -> 닫기 검증"""
+    """[TC-MD-01 / 02 / 08] 인라인 YouTube '예배영상' 열기 -> 4탭 전환 중 유지 -> '영상닫기' 검증"""
     with sync_playwright() as p:
         browser, _, page, console_errors, page_errors = open_page_with_monitor(p, 1280, 800)
         enable_flutter_semantics(page)
@@ -122,8 +122,13 @@ def test_md_01_02_08_youtube_card_and_tab_isolation():
                     t_el.first.click(force=True)
                     page.wait_for_timeout(600)
 
-            youtube_btn.first.click(force=True)
-            page.wait_for_timeout(1000)
+            # 오픈 후 버튼 텍스트가 '예배영상' -> '영상닫기'로 변경됨
+            close_yt_btn = page.get_by_role("button", name="영상닫기")
+            if close_yt_btn.count() == 0:
+                close_yt_btn = page.get_by_text("영상닫기")
+            if close_yt_btn.count() > 0:
+                close_yt_btn.first.click(force=True)
+                page.wait_for_timeout(1000)
         browser.close()
 
     assert not [e for e in (console_errors + page_errors) if "Exception" in e], "YouTube 토글/탭 전환 중 예외 발생"

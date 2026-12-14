@@ -12,7 +12,7 @@ from playwright.sync_api import sync_playwright
 from config import TARGET_URL, PROJECT_ID, API_KEY
 from test_admin_crud_e2e import (
     enable_flutter_semantics,
-    test_admin_login_create_verify_and_cleanup,
+    test_admin_login_create_verify_and_cleanup as _run_admin_e2e,
 )
 
 EXCEL_PATH = Path(__file__).parent.parent / "QA_Master_TestCases_v1.3_Detailed.xlsx"
@@ -47,7 +47,7 @@ def run_admin_crud_flow() -> tuple[str, str]:
     if not (os.getenv("ADMIN_EMAIL") and os.getenv("ADMIN_PASSWORD")):
         return "BLOCKED", "사전조건 미충족: ADMIN_EMAIL / ADMIN_PASSWORD 미설정"
     try:
-        test_admin_login_create_verify_and_cleanup()
+        _run_admin_e2e()
         return "PASS", "v1.3 관리자 로그인·등록(200)·성도화면반영·삭제(404) 실측 완료"
     except Exception as e:
         return "FAIL", f"관리자 E2E 검증 실패: {e}"
@@ -107,7 +107,7 @@ def run_v13_media_ui_and_perf_suite() -> dict[str, tuple[str, str]]:
             # Flutter Semantics 활성화
             enable_flutter_semantics(page)
 
-            # TC-MD-01, TC-MD-02, TC-MD-08: '예배영상' 열기 -> 4탭 전환 중 유지 -> 닫기
+            # TC-MD-01, TC-MD-02, TC-MD-08: '예배영상' 열기 -> 4탭 전환 중 유지 -> '영상닫기'
             yt_btn = page.get_by_role("button", name="예배영상")
             if yt_btn.count() == 0:
                 yt_btn = page.get_by_text("예배영상")
@@ -116,7 +116,7 @@ def run_v13_media_ui_and_perf_suite() -> dict[str, tuple[str, str]]:
                 page.wait_for_timeout(1200)
                 results["TC-MD-01"] = ("PASS", f"'예배영상' 인라인 플레이어 카드 열기 동작 확인 ({now})")
 
-                # 4탭 순차 전환하면서 플레이어(iframe) 유지 및 에러 제로 검증 (TC-UI-09, TC-MD-08)
+                # 4탭 순차 전환하면서 플레이어 유지 및 에러 제로 검증 (TC-UI-09, TC-MD-08)
                 tabs = ["2. 예배·봉사", "3. 소식·선교", "4. 교회안내", "1. 주일예배"]
                 tab_ok = True
                 for t in tabs:
@@ -133,14 +133,20 @@ def run_v13_media_ui_and_perf_suite() -> dict[str, tuple[str, str]]:
                     results["TC-UI-09"] = ("FAIL", f"4탭 전환 실패 또는 예외 발생: {page_errors} ({now})")
                     results["TC-MD-08"] = ("FAIL", f"탭 전환 중 YouTube 유지 검증 실패 ({now})")
 
-                yt_btn.first.click(force=True)
-                page.wait_for_timeout(800)
-                results["TC-MD-02"] = ("PASS", f"'예배영상' 인라인 플레이어 카드 닫기 왕복 토글 확인 ({now})")
+                # 오픈 후 버튼 텍스트가 '예배영상' -> '영상닫기'로 변경됨
+                close_yt_btn = page.get_by_role("button", name="영상닫기")
+                if close_yt_btn.count() == 0:
+                    close_yt_btn = page.get_by_text("영상닫기")
+                if close_yt_btn.count() > 0:
+                    close_yt_btn.first.click(force=True)
+                    page.wait_for_timeout(800)
+                    results["TC-MD-02"] = ("PASS", f"'영상닫기' 버튼으로 인라인 플레이어 닫기 왕복 토글 확인 ({now})")
+                else:
+                    results["TC-MD-02"] = ("FAIL", f"'영상닫기' 토글 버튼 미노출 ({now})")
             else:
                 results["TC-MD-01"] = ("BLOCKED", f"사전조건 미충족: 최신 주보에 youtubeUrl 미등록 ({now})")
                 results["TC-MD-02"] = ("BLOCKED", f"사전조건 미충족: 최신 주보에 youtubeUrl 미등록 ({now})")
                 results["TC-MD-08"] = ("BLOCKED", f"사전조건 미충족: 최신 주보에 youtubeUrl 미등록 ({now})")
-                # YouTube가 없어도 4탭 전환(TC-UI-09)은 독립 검증
                 tabs = ["2. 예배·봉사", "3. 소식·선교", "4. 교회안내", "1. 주일예배"]
                 tab_ok = True
                 for t in tabs:

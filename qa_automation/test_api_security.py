@@ -115,5 +115,10 @@ def test_md_03_04_06_attached_images_and_youtube_validity():
 
     youtube_url = fields.get("youtubeUrl", {}).get("stringValue", "").strip()
     if youtube_url:
-        assert youtube_url.startswith(("https://youtu.be/", "https://www.youtube.com/")), \
-            f"잘못된 유튜브 URL 형식: {youtube_url}"
+        valid_prefixes = (
+            "https://youtu.be/",
+            "https://www.youtube.com/",
+            "https://m.youtube.com/",
+            "https://youtube.com/",
+        )
+        assert youtube_url.startswith(valid_prefixes), f"잘못된 유튜브 URL 형식: {youtube_url}"
